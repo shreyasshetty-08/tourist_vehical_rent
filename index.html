@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0b0f19">
+  <title>DriveEase - Premium Vehicle Rental Platform</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Leaflet CSS for Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- AUTH / LANDING HERO SECTION (SEPARATE CUSTOMER & ADMIN PORTALS) -->
+  <section id="auth-hero-section" class="auth-hero-section">
+    <!-- Floating Theme Switcher on Hero -->
+    <div class="hero-theme-toggle">
+      <button id="hero-theme-btn" class="theme-switch-pill" title="Toggle Light / Dark Mode" onclick="toggleTheme()">
+        <span class="theme-icon-container"><i class="fa-solid fa-sun theme-icon-sync"></i></span>
+        <span class="theme-mode-text theme-label-sync">Dark Mode</span>
+      </button>
+    </div>
+
+    <div class="auth-backdrop"></div>
+    <div class="auth-container">
+
+      <div class="auth-header">
+        <div class="brand-logo" onclick="openPortal('select')">
+          <i class="fa-solid fa-gauge-high logo-icon"></i>
+          <span class="brand-name">Drive<span>Ease</span></span>
+        </div>
+        <p class="brand-tagline">Rent Indian Local Scooters, Bikes & Cars • Enterprise Fleet Security</p>
+      </div>
+
+      <!-- VIEW 1: 1ST SHEET - DASHBOARD GATEWAY (CUSTOMER / OWNER / ADMINISTRATOR) -->
+      <div id="portal-select-view" class="first-sheet-card">
+        <div class="sheet-step-row">
+          <span class="sheet-step-pill"><i class="fa-solid fa-layer-group"></i> Step 1 of 2 • Select Dashboard</span>
+        </div>
+        <h2 class="sheet-title">Choose Your Dashboard</h2>
+        <p class="sheet-subtitle">Select Customer Dashboard, Owner Dashboard, or Administrator Control Gateway</p>
+
+        <div class="sheet-buttons-grid sheet-buttons-grid-3">
+          <!-- Button 1: Customer Dashboard -->
+          <button type="button" id="btn-customer-dashboard" class="sheet-dash-btn customer-dash-btn" onclick="openPortal('customer')">
+            <div class="sheet-btn-icon customer-icon">
+              <i class="fa-solid fa-car-side"></i>
+            </div>
+            <div class="sheet-btn-text">
+              <span class="sheet-btn-label">Customer Dashboard</span>
+              <span class="sheet-btn-desc">Search &amp; book local 2-wheelers and 4-wheelers</span>
+            </div>
+            <span class="sheet-btn-cta">Continue to Login <i class="fa-solid fa-arrow-right"></i></span>
+          </button>
+
+          <!-- Button 2: Owner Dashboard -->
+          <button type="button" id="btn-owner-dashboard" class="sheet-dash-btn owner-dash-btn" onclick="openPortal('admin')">
+            <div class="sheet-btn-icon admin-icon">
+              <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div class="sheet-btn-text">
+              <span class="sheet-btn-label">Owner Dashboard</span>
+              <span class="sheet-btn-desc">Manage vehicle fleet, pricing &amp; customer bookings</span>
+            </div>
+            <span class="sheet-btn-cta">Continue to Login <i class="fa-solid fa-lock"></i></span>
+          </button>
+
+          <!-- Button 3: Administrator Dashboard -->
+          <button type="button" id="btn-superadmin-dashboard" class="sheet-dash-btn superadmin-dash-btn" onclick="openPortal('superadmin')">
+            <div class="sheet-btn-icon superadmin-icon">
+              <i class="fa-solid fa-crown"></i>
+            </div>
+            <div class="sheet-btn-text">
+              <span class="sheet-btn-label">Administrator Dashboard</span>
+              <span class="sheet-btn-desc">Control customers &amp; owners, analyze links &amp; solve problems</span>
+            </div>
+            <span class="sheet-btn-cta">Administrator Login <i class="fa-solid fa-shield-halved"></i></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW 2: DEDICATED CUSTOMER LOGIN PORTAL -->
+      <div id="customer-login-view" class="auth-card hidden">
+        <div class="card-top-nav">
+          <button type="button" class="back-link-btn" onclick="openPortal('select')">
+            <i class="fa-solid fa-chevron-left"></i> Back to Portals
+          </button>
+          <span class="security-chip-pill"><i class="fa-solid fa-lock"></i> 256-Bit Encrypted</span>
+        </div>
+
+        <div class="slide-intro">
+          <div class="portal-title-row">
+            <div class="portal-mini-icon customer-mini"><i class="fa-solid fa-user"></i></div>
+            <div>
+              <h3>Customer Sign-In</h3>
+              <p>Rent affordable vehicles in your city</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Lockout Banner (Dynamic) -->
+        <div id="customer-lockout-banner" class="security-lockout-banner hidden">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <div>
+            <strong>Security Lockout Active</strong>
+            <p>Multiple failed attempts detected. Please wait <span id="customer-lockout-timer">60</span>s.</p>
+          </div>
+        </div>
+
+        <form id="customer-login-form" onsubmit="handleCustomerLogin(event)">
+          <div class="input-group">
+            <label><i class="fa-solid fa-location-dot"></i> Your Location (City / Place)</label>
+            <input type="text" id="user-location" list="city-suggestions" placeholder="Type your location (e.g. Goa, Bengaluru, Indiranagar)" required value="Goa">
+            <datalist id="city-suggestions">
+              <option value="Goa"></option>
+              <option value="Delhi"></option>
+              <option value="Mumbai"></option>
+              <option value="Pondicherry"></option>
+              <option value="Bengaluru"></option>
+            </datalist>
+          </div>
+
+          <div class="input-group">
+            <div class="label-row">
+              <label><i class="fa-solid fa-envelope"></i> Customer Gmail ID</label>
+              <span id="user-gmail-status" class="strength-text"></span>
+            </div>
+            <input type="email" id="user-email" placeholder="yourname@gmail.com" required value="demo.renter@gmail.com" oninput="resetCustomerOtpState()">
+          </div>
+
+          <div class="input-group">
+            <div class="label-row">
+              <label><i class="fa-solid fa-lock"></i> Password</label>
+              <span id="user-pass-strength" class="strength-text"></span>
+            </div>
+            <div class="password-input-wrapper">
+              <input type="password" id="user-password" placeholder="Enter password" required value="userpass123" oninput="evalPasswordStrength(this.value, 'user')">
+              <button type="button" class="password-toggle-eye" onclick="togglePasswordVisibility('user-password', 'user-eye-icon')">
+                <i id="user-eye-icon" class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+            <div class="strength-meter-bar"><div id="user-strength-bar" class="strength-fill"></div></div>
+          </div>
+
+          <button id="send-otp-btn" type="button" class="btn btn-outline btn-block" onclick="sendCustomerGmailOtp()" style="margin-bottom: 14px;">
+            <i class="fa-solid fa-paper-plane"></i> Send OTP to Verify Gmail
+          </button>
+
+          <div id="customer-otp-group" class="hidden">
+            <div id="demo-otp-alert" class="policy-callout warning hidden" style="margin-top:0; margin-bottom:12px;"></div>
+            <div class="input-group">
+              <div class="label-row">
+                <label><i class="fa-solid fa-shield-check"></i> Enter 6-Digit Gmail OTP</label>
+                <button type="button" class="chip-pin-btn" onclick="sendCustomerGmailOtp()">Resend OTP</button>
+              </div>
+              <input type="text" id="user-otp" placeholder="Enter 6-digit OTP from Gmail" maxlength="6" inputmode="numeric">
+            </div>
+          </div>
+
+          <button id="user-login-btn" type="submit" class="btn btn-primary btn-block btn-lg">
+            <span>Verify OTP &amp; Sign In</span> <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+
+        <div class="portal-footer-links">
+          <span>Are you a shop owner?</span>
+          <button type="button" class="link-btn text-accent" onclick="openPortal('admin')">Go to Admin Gateway →</button>
+        </div>
+      </div>
+
+      <!-- VIEW 3: DEDICATED ADMIN & OWNER SECURITY GATEWAY -->
+      <div id="admin-login-view" class="auth-card hidden admin-card-border">
+        <div class="card-top-nav">
+          <button type="button" class="back-link-btn" onclick="openPortal('select')">
+            <i class="fa-solid fa-chevron-left"></i> Back to Portals
+          </button>
+          <span class="security-chip-pill admin-sec-chip"><i class="fa-solid fa-shield-halved"></i> 2FA High Security</span>
+        </div>
+
+        <div class="slide-intro">
+          <div class="portal-title-row">
+            <div class="portal-mini-icon admin-mini"><i class="fa-solid fa-shield-halved"></i></div>
+            <div>
+              <h3>Admin & Fleet Owner Gateway</h3>
+              <p>Restricted access • Multi-factor authentication required</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security Lockout Banner (Dynamic) -->
+        <div id="admin-lockout-banner" class="security-lockout-banner hidden">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <div>
+            <strong>Security Gateway Locked</strong>
+            <p>Too many invalid authentication attempts. Security cooldown: <span id="admin-lockout-timer">60</span>s.</p>
+          </div>
+        </div>
+
+        <form id="admin-login-form" onsubmit="handleAdminLogin(event)">
+          <div class="input-group">
+            <label><i class="fa-solid fa-envelope"></i> Owner Email</label>
+            <input type="email" id="owner-email" placeholder="owner@rentals.com" required value="owner.goa@rentals.com">
+          </div>
+
+          <div class="input-group">
+            <div class="label-row">
+              <label><i class="fa-solid fa-lock"></i> Master Password</label>
+              <span id="admin-pass-strength" class="strength-text"></span>
+            </div>
+            <div class="password-input-wrapper">
+              <input type="password" id="owner-password" placeholder="Enter master password" required value="ownerpass123" oninput="evalPasswordStrength(this.value, 'admin')">
+              <button type="button" class="password-toggle-eye" onclick="togglePasswordVisibility('owner-password', 'admin-eye-icon')">
+                <i id="admin-eye-icon" class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+            <div class="strength-meter-bar"><div id="admin-strength-bar" class="strength-fill"></div></div>
+          </div>
+
+          <!-- 2FA Elevated Security PIN -->
+          <div class="input-group">
+            <div class="label-row">
+              <label><i class="fa-solid fa-key"></i> Owner Security Key / PIN</label>
+              <button type="button" class="chip-pin-btn" onclick="autofillAdminKey()">Use Key: 948215</button>
+            </div>
+            <input type="text" id="admin-security-key" placeholder="Enter 6-digit Security PIN" required value="948215" maxlength="10">
+          </div>
+
+          <div class="form-grid-2">
+            <div class="input-group">
+              <label><i class="fa-solid fa-city"></i> City / Place</label>
+              <input type="text" id="owner-city-input" list="city-suggestions" placeholder="e.g. Goa, Bengaluru, Mysuru" required value="Goa" oninput="syncDefaultOwnerShop(this.value)">
+            </div>
+
+            <div class="input-group">
+              <label><i class="fa-solid fa-store"></i> Rental Shop Name</label>
+              <input type="text" id="owner-shop-name" placeholder="e.g. Baga Beach Rental Hub" required value="Baga Beach Rental Hub">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label><i class="fa-solid fa-map-pin"></i> Shop Place / Full Address (To Add Shop)</label>
+            <input type="text" id="owner-shop-place" placeholder="e.g. Tito's Lane, Baga, North Goa" required value="Tito's Lane, Baga, Goa">
+          </div>
+
+          <div class="input-group">
+            <div class="label-row">
+              <label><i class="fa-solid fa-file-invoice"></i> Shop GSTIN Number (15-Digit Proof)</label>
+              <button type="button" class="chip-pin-btn" onclick="autofillOwnerGstin()">Use Demo GSTIN</button>
+            </div>
+            <input type="text" id="owner-gstin" placeholder="e.g. 30AABCU9603R1ZM" required maxlength="15" value="30AABCU9603R1ZM" oninput="this.value = this.value.toUpperCase(); validateGstinLive(this.value)">
+            <small id="owner-gstin-hint" class="field-hint">Original registered business 15-character GSTIN required</small>
+          </div>
+
+          <button id="admin-login-btn" type="submit" class="btn btn-accent btn-block btn-lg">
+            <span>Verify GSTIN, Add Shop &amp; Open Console</span> <i class="fa-solid fa-unlock-keyhole"></i>
+          </button>
+        </form>
+
+        <div class="portal-footer-links">
+          <span>Looking to rent vehicles?</span>
+          <button type="button" class="link-btn text-primary" onclick="openPortal('customer')">Go to Customer Portal →</button>
+        </div>
+      </div>
+
+      <!-- VIEW 4: DEDICATED ADMINISTRATOR GATEWAY -->
+      <div id="superadmin-login-view" class="auth-card hidden superadmin-card-border">
+        <div class="card-top-nav">
+          <button type="button" class="back-link-btn" onclick="openPortal('select')">
+            <i class="fa-solid fa-chevron-left"></i> Back to Dashboards
+          </button>
+          <span class="security-chip-pill superadmin-sec-chip"><i class="fa-solid fa-crown"></i> Restricted Access</span>
+        </div>
+
+        <div class="slide-intro">
+          <div class="portal-title-row">
+            <div class="portal-mini-icon superadmin-mini"><i class="fa-solid fa-crown"></i></div>
+            <div>
+              <h3>Administrator Login</h3>
+              <p>Control Customer &amp; Owner dashboards • Authorized administrators only</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="superadmin-lockout-banner" class="security-lockout-banner hidden">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <div>
+            <strong>Administrator Access Locked</strong>
+            <p>Unauthorized login attempts detected. Wait <span id="superadmin-lockout-timer">60</span>s.</p>
+          </div>
+        </div>
+
+        <form id="superadmin-login-form" onsubmit="handleSuperAdminLogin(event)">
+          <div class="input-group">
+            <label><i class="fa-solid fa-envelope"></i> Administrator Gmail ID</label>
+            <input type="email" id="superadmin-email" placeholder="Enter administrator Gmail" required>
+          </div>
+
+          <div class="input-group">
+            <div class="label-row">
+              <label><i class="fa-solid fa-lock"></i> Administrator Password</label>
+              <span id="superadmin-pass-strength" class="strength-text"></span>
+            </div>
+            <div class="password-input-wrapper">
+              <input type="password" id="superadmin-password" placeholder="Enter administrator password" required oninput="evalPasswordStrength(this.value, 'superadmin')">
+              <button type="button" class="password-toggle-eye" onclick="togglePasswordVisibility('superadmin-password', 'superadmin-eye-icon')">
+                <i id="superadmin-eye-icon" class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+            <div class="strength-meter-bar"><div id="superadmin-strength-bar" class="strength-fill"></div></div>
+          </div>
+
+          <button id="superadmin-login-btn" type="submit" class="btn btn-superadmin btn-block btn-lg">
+            <span>Verify &amp; Open Administrator Dashboard</span> <i class="fa-solid fa-shield-halved"></i>
+          </button>
+        </form>
+      </div>
+
+    </div> <!-- /.auth-container -->
+  </section>
+
+  <!-- MAIN APP CONTAINER (HIDDEN UNTIL LOGIN) -->
+  <div id="main-app" class="main-app hidden">
+
+    <!-- NAVBAR -->
+    <header class="app-header">
+      <div class="header-container">
+        <div class="brand-logo" onclick="resetToHome()">
+          <i class="fa-solid fa-gauge-high logo-icon"></i>
+          <span class="brand-name">Drive<span>Ease</span></span>
+        </div>
+
+        <div class="header-center">
+          <div class="city-badge">
+            <i class="fa-solid fa-location-dot"></i>
+            <span>Current City:</span>
+            <select id="header-city-select" onchange="changeCity(this.value)">
+              <option value="Goa">Goa</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Pondicherry">Pondicherry</option>
+              <option value="Bengaluru">Bengaluru</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Role Switcher & Profile -->
+          <div id="role-badge" class="role-badge user-mode">
+            <i class="fa-solid fa-user"></i> <span id="user-role-label">Customer</span>
+          </div>
+
+          <button id="my-bookings-btn" class="btn btn-outline btn-sm" onclick="openMyBookingsModal()">
+            <i class="fa-solid fa-calendar-check"></i> My Bookings <span id="bookings-count-badge" class="badge">0</span>
+          </button>
+
+          <button id="report-problem-btn" class="btn btn-warning btn-sm" onclick="openReportProblemModal()" title="Report a Problem to Administrator">
+            <i class="fa-solid fa-life-ring"></i> <span class="report-btn-text">Report Issue</span>
+          </button>
+
+          <!-- Prominent Theme Toggle Pill (Light & Dark Mode) -->
+          <button id="theme-toggle-btn" class="theme-switch-pill" title="Toggle Light / Dark Mode" onclick="toggleTheme()">
+            <span class="theme-icon-container"><i id="theme-toggle-icon" class="fa-solid fa-sun theme-icon-sync"></i></span>
+            <span id="theme-mode-text" class="theme-mode-text theme-label-sync">Dark Mode</span>
+          </button>
+
+          <!-- Database Status Indicator -->
+          <div id="db-badge" class="db-status-pill postgres" title="Database Connection Status (PostgreSQL)">
+            <i class="fa-solid fa-database"></i> <span id="db-status-text">PostgreSQL Sync</span>
+          </div>
+
+          <button class="btn btn-icon btn-danger" title="Logout" onclick="logout()">
+            <i class="fa-solid fa-power-off"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CUSTOMER VIEW -->
+    <main id="customer-view" class="view-section">
+      <div class="container">
+
+        <!-- SEARCH & FILTER BAR -->
+        <section class="filter-section card">
+          <div class="filter-header">
+            <h3><i class="fa-solid fa-sliders"></i> Find Your Ride</h3>
+            <span class="results-count" id="results-count">Showing 0 vehicles</span>
+          </div>
+
+          <div class="filter-grid">
+            
+            <!-- Search Bar -->
+            <div class="filter-box search-box">
+              <label><i class="fa-solid fa-magnifying-glass"></i> Smart Search <span class="smart-search-hint">(Typo &amp; Case Tolerant)</span></label>
+              <input type="text" id="search-input" placeholder="Search 2W/4W e.g. splander, activa, swift..." oninput="applyFilters()">
+            </div>
+
+            <!-- Vehicle Type Filter (2-Wheeler vs 4-Wheeler) -->
+            <div class="filter-box">
+              <label><i class="fa-solid fa-layer-group"></i> Vehicle Category</label>
+              <div class="btn-group" id="category-btn-group">
+                <button class="btn-filter active" data-value="all" onclick="setCategoryFilter('all')">All</button>
+                <button class="btn-filter" data-value="2w" onclick="setCategoryFilter('2w')"><i class="fa-solid fa-motorcycle"></i> 2-Wheeler</button>
+                <button class="btn-filter" data-value="4w" onclick="setCategoryFilter('4w')"><i class="fa-solid fa-car"></i> 4-Wheeler</button>
+              </div>
+            </div>
+
+            <!-- Sub-Category Filter (Scooty/Gear Bike vs 4 Seat/6-7 Seat) -->
+            <div class="filter-box">
+              <label><i class="fa-solid fa-filter"></i> Sub Category Options</label>
+              <select id="subcategory-select" class="styled-select" onchange="applyFilters()">
+                <option value="all">All Sub-Categories</option>
+                <!-- Dynamic Options populated by JS based on 2W / 4W -->
+              </select>
+            </div>
+
+            <!-- Price Adjustment Filter -->
+            <div class="filter-box price-filter-box">
+              <div class="price-label-row">
+                <label><i class="fa-solid fa-indian-rupee-sign"></i> Max Daily Price</label>
+                <span class="price-value" id="price-limit-val">₹2500 / day</span>
+              </div>
+              <input type="range" id="price-range" min="200" max="2500" step="50" value="2500" oninput="updatePriceSlider(this.value)">
+              <div class="range-labels">
+                <span>₹200</span>
+                <span>₹2,500</span>
+              </div>
+            </div>
+
+          </div> <!-- /.filter-grid -->
+        </section>
+
+        <!-- VEHICLE CATALOG GRID -->
+        <section class="catalog-section">
+          <div id="smart-search-banner" class="smart-search-banner hidden"></div>
+          <div id="vehicle-grid" class="vehicle-grid">
+            <!-- Rendered dynamically by app.js -->
+          </div>
+          <div id="no-results" class="no-results hidden">
+            <i class="fa-solid fa-car-burst"></i>
+            <h3>No vehicles match your selected filters</h3>
+            <p>Try adjusting your search query, price limit, or category selection.</p>
+            <button class="btn btn-primary" onclick="resetFilters()">Reset All Filters</button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- OWNER VIEW -->
+    <main id="owner-view" class="view-section hidden">
+      <div class="container">
+
+        <!-- OWNER STATS DASHBOARD -->
+        <section class="owner-dashboard-grid">
+          <div class="stat-card">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-car-side"></i></div>
+            <div class="stat-data">
+              <h4 id="stat-total-vehicles">0</h4>
+              <p>Total Fleet Vehicles</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-data">
+              <h4 id="stat-available-vehicles">0</h4>
+              <p>Available for Rent</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon icon-orange"><i class="fa-solid fa-clock-rotate-left"></i></div>
+            <div class="stat-data">
+              <h4 id="stat-active-orders">0</h4>
+              <p>Active Orders Queue</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon icon-purple"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+            <div class="stat-data">
+              <h4 id="stat-total-revenue">₹0</h4>
+              <p>Estimated Revenue</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- OWNER ACTION BAR & TABS -->
+        <section class="owner-header-bar">
+          <div class="owner-tabs">
+            <button id="owner-tab-fleet" class="tab-btn active" onclick="switchOwnerSubTab('fleet')">
+              <i class="fa-solid fa-list-check"></i> Fleet & Price Management
+            </button>
+            <button id="owner-tab-orders" class="tab-btn" onclick="switchOwnerSubTab('orders')">
+              <i class="fa-solid fa-box-archive"></i> Customer Bookings Queue <span id="owner-orders-badge" class="badge badge-warning">0</span>
+            </button>
+          </div>
+
+          <button class="btn btn-accent btn-md" onclick="openAddVehicleModal()">
+            <i class="fa-solid fa-plus"></i> Add New Vehicle
+          </button>
+        </section>
+
+        <!-- OWNER SECTION 1: FLEET & REALTIME PRICE EDITOR -->
+        <section id="owner-fleet-section" class="owner-content-panel">
+          <div class="card table-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-sliders"></i> Inventory & Live Price Management</h3>
+              <p>Update daily rental rates in real-time or modify vehicle availability</p>
+            </div>
+
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle Details</th>
+                    <th>Type & Category</th>
+                    <th>Rental Shop</th>
+                    <th>Daily Rate (₹)</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="owner-inventory-table-body">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- OWNER SECTION 2: BOOKING QUEUE & 30-MIN AUTO-CANCEL -->
+        <section id="owner-orders-section" class="owner-content-panel hidden">
+          <div class="card">
+            <div class="card-header flex-header">
+              <div>
+                <h3><i class="fa-solid fa-stopwatch"></i> Incoming Customer Orders & Pickup Tracking</h3>
+                <p>Track customer arrival time. Owners can cancel orders if customer fails to arrive within 30 minutes.</p>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="triggerTestTimerFastForward()">
+                <i class="fa-solid fa-bolt"></i> Sim 30-Min Fast Forward (Testing)
+              </button>
+            </div>
+
+            <div id="owner-orders-list" class="orders-list-grid">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ADMINISTRATOR VIEW -->
+    <main id="superadmin-view" class="view-section hidden">
+      <div class="container">
+
+        <!-- ADMINISTRATOR STATS DASHBOARD -->
+        <section class="owner-dashboard-grid">
+          <div class="stat-card">
+            <div class="stat-icon icon-purple"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-data">
+              <h4 id="admin-stat-customers">0</h4>
+              <p>Connected Customers</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon icon-blue"><i class="fa-solid fa-user-tie"></i></div>
+            <div class="stat-data">
+              <h4 id="admin-stat-owners">0</h4>
+              <p>Fleet Owners Managed</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon icon-green"><i class="fa-solid fa-link"></i></div>
+            <div class="stat-data">
+              <h4 id="admin-stat-connections">0</h4>
+              <p>Active Booking Links</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon icon-orange"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="stat-data">
+              <h4 id="admin-stat-problems">0</h4>
+              <p>Open Problems to Solve</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMINISTRATOR NAVIGATION TABS -->
+        <div class="owner-header-bar">
+          <div class="owner-tabs admin-tabs-row">
+            <button id="admin-tab-connections" class="btn btn-primary active" onclick="switchAdminSubTab('connections')">
+              <i class="fa-solid fa-diagram-project"></i> Connection Analysis
+            </button>
+            <button id="admin-tab-controls" class="btn btn-outline" onclick="switchAdminSubTab('controls')">
+              <i class="fa-solid fa-sliders"></i> Control Customers &amp; Owners
+            </button>
+            <button id="admin-tab-problems" class="btn btn-outline" onclick="switchAdminSubTab('problems')">
+              <i class="fa-solid fa-screwdriver-wrench"></i> Solve Problems <span id="admin-problems-badge" class="badge badge-danger">0</span>
+            </button>
+          </div>
+
+          <button class="btn btn-accent" onclick="refreshAdministratorData()">
+            <i class="fa-solid fa-rotate"></i> Sync Live Data
+          </button>
+        </div>
+
+        <!-- ADMIN SECTION 1: CUSTOMER <-> OWNER CONNECTION ANALYSIS -->
+        <section id="admin-connections-section" class="owner-content-panel">
+          <div class="card table-card">
+            <div class="card-header flex-header">
+              <div>
+                <h3><i class="fa-solid fa-diagram-project"></i> Owner ↔ Customer Connection Analysis</h3>
+                <p>Analyze how owners, rental hubs, vehicles, and customers are linked across cities.</p>
+              </div>
+              <span class="security-chip-pill superadmin-sec-chip" id="admin-verified-pill">
+                <i class="fa-solid fa-shield-halved"></i> Verified Admin
+              </span>
+            </div>
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>Owner Email</th>
+                    <th>City</th>
+                    <th>Vehicles Owned</th>
+                    <th>Connected Customers</th>
+                    <th>Total Bookings</th>
+                    <th>Revenue</th>
+                    <th>Account Status</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-owner-network-tbody">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card table-card mt-4">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-route"></i> Live Booking Connection Chain (Customer ➔ Vehicle ➔ Shop ➔ Owner)</h3>
+              <p>Inspect every direct connection between customers and fleet owners in real time.</p>
+            </div>
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>Booking ID</th>
+                    <th>Customer</th>
+                    <th>Vehicle &amp; City</th>
+                    <th>Rental Hub</th>
+                    <th>Assigned Owner</th>
+                    <th>Status</th>
+                    <th>Admin Override</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-booking-links-tbody">
+                  <!-- Rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN SECTION 2: CONTROL OVER BOTH CUSTOMERS & OWNERS -->
+        <section id="admin-controls-section" class="owner-content-panel hidden">
+          <div class="card table-card">
+            <div class="card-header flex-header">
+              <div>
+                <h3><i class="fa-solid fa-user-shield"></i> Fleet Owner Access, GSTIN &amp; New Registrations</h3>
+                <p>Inspect newly added shop owners, verify GSTIN proof, suspend/restore, or permanently remove unauthorized owners.</p>
+              </div>
+              <span id="admin-new-owners-pill" class="security-chip-pill superadmin-sec-chip">0 New Owners</span>
+            </div>
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>Owner Email</th>
+                    <th>Shop Name &amp; Place</th>
+                    <th>City</th>
+                    <th>GSTIN Proof</th>
+                    <th>Fleet / Bookings</th>
+                    <th>Status</th>
+                    <th>Admin Control</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-owners-control-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card table-card mt-4">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-users-gear"></i> Customer Access &amp; Control</h3>
+              <p>Monitor connected customers and restrict or restore booking access.</p>
+            </div>
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Email</th>
+                    <th>City</th>
+                    <th>Bookings</th>
+                    <th>Connected Owners</th>
+                    <th>Status</th>
+                    <th>Admin Control</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-customers-control-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card table-card mt-4">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-car-on"></i> Global Fleet Master Control (All Cities &amp; Owners)</h3>
+              <p>Directly toggle vehicle availability or adjust pricing if an owner requires intervention.</p>
+            </div>
+            <div class="table-responsive">
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>City &amp; Hub</th>
+                    <th>Owner</th>
+                    <th>Price (₹/day)</th>
+                    <th>Availability</th>
+                    <th>Admin Action</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-global-fleet-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN SECTION 3: SOLVE REPORTED & DETECTED PROBLEMS -->
+        <section id="admin-problems-section" class="owner-content-panel hidden">
+          <div class="card">
+            <div class="card-header flex-header">
+              <div>
+                <h3><i class="fa-solid fa-screwdriver-wrench"></i> Problem &amp; Dispute Resolution Center</h3>
+                <p>Administrator permission granted to solve issues between customers, vehicles, and owners.</p>
+              </div>
+              <button class="btn btn-superadmin btn-sm" onclick="openReportProblemModal()">
+                <i class="fa-solid fa-plus"></i> Log &amp; Solve Issue
+              </button>
+            </div>
+            <div id="admin-problems-list" class="orders-list-grid">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div> <!-- /#main-app -->
+
+
+  <!-- MODAL 1: BOOKING & KYC VERIFICATION + LEAFLET MAP -->
+  <div id="booking-modal" class="modal-overlay hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-shield-halved"></i> Vehicle Booking & Verification</h3>
+        <button class="close-btn" onclick="closeBookingModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        
+        <!-- Summary Banner -->
+        <div class="selected-vehicle-banner" id="booking-vehicle-banner">
+          <!-- Populated dynamically -->
+        </div>
+
+        <form id="booking-form" onsubmit="handleConfirmBooking(event)">
+
+          <!-- Step 1: Customer Details & Identity Verification -->
+          <div class="form-section-title">
+            <span class="step-num">1</span>
+            <h4>Customer Identity & KYC Verification</h4>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="input-group">
+              <label><i class="fa-solid fa-user"></i> Full Name (as on DL/Aadhar)</label>
+              <input type="text" id="kyc-name" placeholder="John Doe" required>
+            </div>
+
+            <div class="input-group">
+              <label><i class="fa-solid fa-phone"></i> Mobile Phone Number</label>
+              <input type="tel" id="kyc-phone" placeholder="9876543210" pattern="[0-9]{10}" title="Enter valid 10-digit mobile number" required>
+            </div>
+
+            <div class="input-group">
+              <label><i class="fa-solid fa-id-card"></i> Driving License (DL) Number</label>
+              <input type="text" id="kyc-dl" placeholder="GA0320210001234" required>
+              <small class="field-hint">e.g. GA0320210001234</small>
+            </div>
+
+            <div class="input-group">
+              <label><i class="fa-solid fa-fingerprint"></i> Aadhar Number (Verification)</label>
+              <input type="text" id="kyc-aadhar" placeholder="1234 5678 9012" pattern="[0-9\s]{12,14}" title="12-digit Aadhar Number" required>
+              <small class="field-hint">12-digit UIDAI number</small>
+            </div>
+          </div>
+
+          <!-- Step 2: Pickup Location & Map Selection -->
+          <div class="form-section-title mt-4">
+            <span class="step-num">2</span>
+            <h4>Select Nearest Rental Shop Location in <span id="map-city-title">City</span></h4>
+          </div>
+
+          <p class="map-instruction">
+            <i class="fa-solid fa-location-crosshairs"></i> Select your preferred shop on the interactive map below or pick from nearest locations list:
+          </p>
+
+          <div class="map-layout">
+            <div class="map-wrapper">
+              <div id="booking-map" class="booking-map"></div>
+            </div>
+
+            <div class="shops-list-sidebar" id="shops-list-sidebar">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <input type="hidden" id="selected-shop-id" required>
+
+          <!-- Step 3: Date & Terms -->
+          <div class="form-section-title mt-4">
+            <span class="step-num">3</span>
+            <h4>Pickup Window & Arrival Policy</h4>
+          </div>
+
+          <div class="policy-callout warning">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>
+              <strong>Important Pickup Rule:</strong>
+              <p>You must arrive at the selected rental shop within <strong>30 minutes</strong> of placing your booking. If you do not report within 30 minutes, the rental owner has the right to cancel your reservation to prevent shop holding loss.</p>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeBookingModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="fa-solid fa-circle-check"></i> Confirm Booking & Secure Vehicle
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 2: ADD VEHICLE (FOR OWNERS) -->
+  <div id="add-vehicle-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-car-tunnel"></i> Add New Vehicle to Fleet</h3>
+        <button class="close-btn" onclick="closeAddVehicleModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="add-vehicle-form" onsubmit="handleAddVehicleSubmit(event)">
+
+          <div class="input-group">
+            <label>Vehicle Brand & Model Name</label>
+            <input type="text" id="add-veh-name" placeholder="e.g. Royal Enfield Hunter 350" required>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="input-group">
+              <label>Vehicle Category</label>
+              <select id="add-veh-category" class="styled-select" onchange="updateAddFormSubcategories()" required>
+                <option value="2w">2-Wheeler</option>
+                <option value="4w">4-Wheeler</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label>Sub Category</label>
+              <select id="add-veh-subcategory" class="styled-select" required>
+                <option value="Scooty">Scooty (Scooter)</option>
+                <option value="Gear Bike">Gear Bike</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="input-group">
+              <label>Daily Rental Rate (₹/day)</label>
+              <input type="number" id="add-veh-price" placeholder="700" min="100" max="20000" required>
+            </div>
+
+            <div class="input-group">
+              <label>Capacity / Specs</label>
+              <input type="text" id="add-veh-specs" placeholder="e.g. 350cc | Petrol | Manual" required>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Operating Rental Shop Location</label>
+            <select id="add-veh-shop" class="styled-select" required>
+              <!-- Dynamic based on owner city -->
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label>Vehicle Image URL</label>
+            <input type="url" id="add-veh-image" placeholder="https://images.unsplash.com/photo-..." required>
+            <small class="field-hint">Provide direct photo link or use preset photo link</small>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeAddVehicleModal()">Cancel</button>
+            <button type="submit" class="btn btn-accent btn-md">
+              <i class="fa-solid fa-plus"></i> Register Vehicle
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 3: MY BOOKINGS (CUSTOMER VIEW) -->
+  <div id="my-bookings-modal" class="modal-overlay hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-receipt"></i> Active & Past Bookings</h3>
+        <button class="close-btn" onclick="closeMyBookingsModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="my-bookings-list" class="my-bookings-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 4: REPORT PROBLEM / ISSUE TO ADMINISTRATOR -->
+  <div id="report-problem-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-life-ring"></i> Report Problem to Administrator</h3>
+        <button class="close-btn" onclick="closeReportProblemModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="report-problem-form" onsubmit="handleReportProblemSubmit(event)">
+          <div class="input-group">
+            <label>Problem Category</label>
+            <select id="prob-category" class="styled-select" required>
+              <option value="Booking / Pickup Issue">Booking / Pickup Issue</option>
+              <option value="Vehicle Condition">Vehicle Condition / Availability</option>
+              <option value="Pricing / Payment Dispute">Pricing / Payment Dispute</option>
+              <option value="Owner / Customer Conflict">Owner / Customer Conflict</option>
+              <option value="Technical / Map Issue">Technical / Map Issue</option>
+            </select>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="input-group">
+              <label>Related Booking ID (Optional)</label>
+              <input type="text" id="prob-booking-id" placeholder="e.g. BK123456">
+            </div>
+
+            <div class="input-group">
+              <label>City</label>
+              <select id="prob-city" class="styled-select" required>
+                <option value="Goa">Goa</option>
+                <option value="Delhi">Delhi</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Pondicherry">Pondicherry</option>
+                <option value="Bengaluru">Bengaluru</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label>Problem Title / Summary</label>
+            <input type="text" id="prob-subject" placeholder="Briefly describe the problem" required>
+          </div>
+
+          <div class="input-group">
+            <label>Detailed Description</label>
+            <textarea id="prob-description" class="styled-textarea" rows="3" placeholder="Explain what went wrong so Administrator can solve it..." required></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline" onclick="closeReportProblemModal()">Cancel</button>
+            <button type="submit" class="btn btn-warning btn-md">
+              <i class="fa-solid fa-paper-plane"></i> Submit to Administrator
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Leaflet JS for Maps -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+
+</body>
+</html>
